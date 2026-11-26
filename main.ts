@@ -1,32 +1,34 @@
-// Fortune Cookies for Machines
+// Fortune Cookies for Machines — deliver the bot's fortune to /output,
+// trimming the file's closing newline and enforcing the length cap.
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const botDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const limit = 200;
+const charLimit = 200;
+const botDirectory = process.env.MAKEFUN_BOT_DIR ?? "/bot";
+const outputDirectory = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const inputFile = join(botDirectory, "entry.txt");
+const outputFile = join(outputDirectory, "entry.txt");
 
-const source = join(botDir, "entry.txt");
-const target = join(outDir, "entry.txt");
+mkdirSync(outputDirectory, { recursive: true });
+copyFileSync(inputFile, outputFile);
 
-mkdirSync(outDir, { recursive: true });
-copyFileSync(source, target);
+const rawFortune = readFileSync(outputFile, "utf8");
+// Only the single newline that closes the file is removed; any newline
+// inside the fortune itself stays exactly where the bot put it.
+const fortune = rawFortune.endsWith("\n")
+  ? rawFortune.substring(0, rawFortune.length - 1)
+  : rawFortune;
 
-// Skip one trailing newline: the fortune itself stops before the file's final line break.
-let text = readFileSync(target, "utf8");
-if (text.endsWith("\n")) {
-  text = text.slice(0, -1);
-}
-
-if (text.length === 0) {
+// Reject an empty fortune or one that busts the cap, reporting the
+// first problem found and stopping before anything is printed.
+if (fortune.length === 0) {
   console.error("Error: entry.txt is empty.");
   process.exit(1);
 }
-
-if (text.length > limit) {
-  console.error(`Error: entry is ${text.length} characters, over the ${limit} character limit.`);
+if (fortune.length > charLimit) {
+  console.error(`Error: entry is ${fortune.length} characters, over the ${charLimit} character limit.`);
   process.exit(1);
 }
 
-console.log(`Character count: ${text.length}`);
-console.log(text);
+console.log(`Character count: ${fortune.length}`);
+console.log(fortune);
