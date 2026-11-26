@@ -12,7 +12,7 @@ const target = join(outDir, "entry.txt");
 mkdirSync(outDir, { recursive: true });
 copyFileSync(source, target);
 
-// Ignore a single trailing newline — the fortune ends before the file's line break.
+// Skip one trailing newline: the fortune itself stops before the file's final line break.
 let text = readFileSync(target, "utf8");
 if (text.endsWith("\n")) {
   text = text.slice(0, -1);
